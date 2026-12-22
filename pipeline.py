@@ -16,7 +16,7 @@ from datetime import datetime, timezone, timedelta
 API = "https://air-quality-api.open-meteo.com/v1/air-quality"
 WHO_24H = 15.0   # WHO 2021 guideline, 24-hour mean, PM2.5, ug/m3
 WHO_ANNUAL = 5.0 # WHO 2021 guideline, annual mean, PM2.5, ug/m3
-PAST_DAYS = 30
+PAST_DAYS = 29   # 29 past days plus today gives a 30-day window
 IST = timezone(timedelta(hours=5, minutes=30))
 
 CITIES = [
@@ -160,7 +160,7 @@ def build(summaries, now=None):
         "units": "ug/m3",
         "who_24h": WHO_24H,
         "who_annual": WHO_ANNUAL,
-        "window_days": PAST_DAYS,
+        "window_days": PAST_DAYS + 1,
         "cities": ranked,
     }
 
