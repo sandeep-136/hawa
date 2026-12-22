@@ -53,7 +53,7 @@ function renderPickers(active) {
     .map((city) => {
       const over = city.mean_30d > state.model.who_24h ? " over" : "";
       return `<li><button type="button" data-slug="${esc(city.slug)}" aria-current="${city.slug === active.slug}">
-        <span class="city">${esc(city.name)}</span><span class="val${over}">${city.latest.value}</span></button></li>`;
+        <span class="city">${esc(city.name)}</span><span class="val${over}">${city.mean_30d}</span></button></li>`;
     })
     .join("");
 }
