@@ -21,7 +21,9 @@ there is no server to keep alive and nothing to pay for.
 
 For each city, from the hourly series:
 
-- **the latest hour** with a reading, and how many times the guideline that is;
+- **the latest hour** that has already happened and has a reading, and how many
+  times the guideline that is (the API also returns forecast hours for the rest
+  of today, which are skipped);
 - **daily means** over the 30-day window, and how many days went above 15 µg/m³;
 - **the share of hours** above the guideline, counted against hours that
   actually have a reading, never against missing ones;
@@ -54,10 +56,11 @@ JSON carries both.
 python3 -m unittest test_pipeline -v
 ```
 
-16 tests, no network: daily aggregation with missing hours, strict threshold
+17 tests, no network: daily aggregation with missing hours, strict threshold
 counting, the share-of-known-hours rule, the hour-of-day profile across days, the
-latest-reading search, the per-city summary, and the ranking (including a city
-with no reading being left out).
+latest-reading search (including skipping the forecast hours the API returns for
+the rest of today), the per-city summary, and the ranking (including a city with
+no reading being left out).
 
 ## Run it locally
 

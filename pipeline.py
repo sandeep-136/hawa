@@ -91,23 +91,33 @@ def hour_profile(times, values):
     return [round(total[h] / seen[h], 1) if seen[h] else None for h in range(24)]
 
 
-def latest_reading(times, values):
-    """The newest hour that actually has a number, or None."""
+def latest_reading(times, values, not_after=None):
+    """The newest hour that has already happened and has a number.
+
+    The API also returns forecast hours for the rest of today. Those are not
+    measurements, so anything later than ``not_after`` (an ISO local timestamp)
+    is skipped.
+    """
     for stamp, value in reversed(list(zip(times, values))):
-        if value is not None:
-            return {"time": stamp, "value": round(float(value), 1)}
+        if value is None:
+            continue
+        if not_after is not None and stamp > not_after:
+            continue
+        return {"time": stamp, "value": round(float(value), 1)}
     return None
 
 
-def city_summary(city, payload):
+def city_summary(city, payload, now=None):
     hourly = payload.get("hourly") or {}
     times = hourly.get("time") or []
     pm25 = hourly.get("pm2_5") or []
     pm10 = hourly.get("pm10") or []
 
+    now = now or datetime.now(IST)
+    stamp = now.strftime("%Y-%m-%dT%H:%M")
     daily = daily_means(times, pm25)
     profile = hour_profile(times, pm25)
-    latest = latest_reading(times, pm25)
+    latest = latest_reading(times, pm25, not_after=stamp)
     known = [(hour, value) for hour, value in enumerate(profile) if value is not None]
 
     return {
@@ -130,7 +140,7 @@ def city_summary(city, payload):
                        "mean": max(known, key=lambda pair: pair[1])[1]} if known else None,
         "best_hour": {"hour": min(known, key=lambda pair: pair[1])[0],
                       "mean": min(known, key=lambda pair: pair[1])[1]} if known else None,
-        "pm10_latest": latest_reading(times, pm10),
+        "pm10_latest": latest_reading(times, pm10, not_after=stamp),
     }
 
 

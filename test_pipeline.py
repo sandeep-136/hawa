@@ -60,6 +60,11 @@ class LatestReading(unittest.TestCase):
     def test_none_when_the_series_is_empty_of_numbers(self):
         self.assertIsNone(P.latest_reading(["2026-12-01T00:00"], [None]))
 
+    def test_forecast_hours_later_than_now_are_skipped(self):
+        times = ["2026-12-01T09:00", "2026-12-01T10:00", "2026-12-01T23:00"]
+        self.assertEqual(P.latest_reading(times, [11.0, 19.0, 30.0], not_after="2026-12-01T10:30"),
+                         {"time": "2026-12-01T10:00", "value": 19.0})
+
 
 class CitySummary(unittest.TestCase):
     def setUp(self):
