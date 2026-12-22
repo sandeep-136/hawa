@@ -28,17 +28,6 @@ class DailyMeans(unittest.TestCase):
                          ["2026-12-01"])
 
 
-class Thresholds(unittest.TestCase):
-    def test_count_is_strictly_above_and_skips_missing(self):
-        self.assertEqual(P.count_above([15.0, 15.1, None, 40.0], 15.0), 2)
-
-    def test_share_is_a_percentage_of_known_hours(self):
-        self.assertEqual(P.share_above([10.0, 20.0, None, 30.0], 15.0), 66.7)
-
-    def test_share_is_none_when_nothing_is_known(self):
-        self.assertIsNone(P.share_above([None, None], 15.0))
-
-
 class HourProfile(unittest.TestCase):
     def test_averages_the_same_hour_across_days(self):
         times = ["2026-12-01T08:00", "2026-12-02T08:00", "2026-12-01T09:00"]
@@ -72,9 +61,17 @@ class CitySummary(unittest.TestCase):
         self.values = [10.0, 20.0, 40.0, 5.0, 30.0, 60.0]
         self.summary = P.city_summary(("pune", "Pune", 18.5, 73.8), payload(self.times, self.values))
 
-    def test_multiple_of_the_who_guideline_uses_the_latest_hour(self):
+    def test_the_guideline_multiple_is_taken_on_the_30_day_mean(self):
+        # the latest hour is 60, but the guideline is a 24-hour mean, so the
+        # comparison uses the mean of the daily means: 27.5 ug/m3
         self.assertEqual(self.summary["latest"]["value"], 60.0)
-        self.assertEqual(self.summary["multiple_of_who"], 4.0)
+        self.assertEqual(self.summary["mean_30d"], 27.5)
+        self.assertEqual(self.summary["times_guideline_30d"], 1.8)
+
+    def test_no_hours_above_statistic_is_published(self):
+        self.assertNotIn("hours_above", self.summary)
+        self.assertNotIn("share_above", self.summary)
+        self.assertNotIn("multiple_of_who", self.summary)
 
     def test_days_above_counts_daily_means_over_the_guideline(self):
         # day 1 mean 23.3, day 2 mean 31.7: both above 15
@@ -87,16 +84,17 @@ class CitySummary(unittest.TestCase):
 
 
 class Build(unittest.TestCase):
-    def _summary(self, slug, latest):
-        return {"slug": slug, "name": slug.title(), "latest": {"time": "2026-12-02T10:00", "value": latest}}
+    def _summary(self, slug, mean_30d):
+        return {"slug": slug, "name": slug.title(), "mean_30d": mean_30d,
+                "latest": {"time": "2026-12-02T10:00", "value": 1.0}}
 
-    def test_cities_are_ranked_worst_first(self):
+    def test_cities_are_ranked_by_the_30_day_mean(self):
         model = P.build([self._summary("a", 10.0), self._summary("b", 90.0), self._summary("c", 40.0)])
         self.assertEqual([city["slug"] for city in model["cities"]], ["b", "c", "a"])
         self.assertEqual([city["rank"] for city in model["cities"]], [1, 2, 3])
 
-    def test_a_city_without_a_reading_is_left_out_of_the_ranking(self):
-        model = P.build([self._summary("a", 10.0), {"slug": "z", "name": "Z", "latest": None}])
+    def test_a_city_without_a_daily_mean_is_left_out_of_the_ranking(self):
+        model = P.build([self._summary("a", 10.0), {"slug": "z", "name": "Z", "mean_30d": None, "latest": None}])
         self.assertEqual([city["slug"] for city in model["cities"]], ["a"])
 
     def test_the_model_carries_its_source_and_thresholds(self):

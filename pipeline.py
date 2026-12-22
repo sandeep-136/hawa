@@ -65,19 +65,6 @@ def daily_means(times, values):
     ]
 
 
-def count_above(values, threshold):
-    """Hours whose reading is strictly above the threshold. Missing hours never count."""
-    return sum(1 for value in values if value is not None and float(value) > threshold)
-
-
-def share_above(values, threshold):
-    """Percent of known hours above the threshold, or None when nothing is known."""
-    known = [value for value in values if value is not None]
-    if not known:
-        return None
-    return round(100.0 * count_above(values, threshold) / len(known), 1)
-
-
 def hour_profile(times, values):
     """Average by hour of the local day, across every day in the window."""
     total = [0.0] * 24
@@ -126,15 +113,12 @@ def city_summary(city, payload, now=None):
         "lat": city[2],
         "lon": city[3],
         "latest": latest,
-        "multiple_of_who": round(latest["value"] / WHO_24H, 1) if latest else None,
         "daily": daily,
         "days": len(daily),
         "days_above": sum(1 for day in daily if day["mean"] > WHO_24H),
         "mean_30d": round(sum(day["mean"] for day in daily) / len(daily), 1) if daily else None,
+        "times_guideline_30d": round((sum(day["mean"] for day in daily) / len(daily)) / WHO_24H, 1) if daily else None,
         "worst_day": max(daily, key=lambda day: day["mean"]) if daily else None,
-        "hours_above": count_above(pm25, WHO_24H),
-        "hours_known": sum(1 for value in pm25 if value is not None),
-        "share_above": share_above(pm25, WHO_24H),
         "hour_profile": profile,
         "worst_hour": {"hour": max(known, key=lambda pair: pair[1])[0],
                        "mean": max(known, key=lambda pair: pair[1])[1]} if known else None,
@@ -147,8 +131,8 @@ def city_summary(city, payload, now=None):
 def build(summaries, now=None):
     """The JSON the page reads. Cities with no reading are left out of the ranking."""
     now = now or datetime.now(IST)
-    ranked = [city for city in summaries if city.get("latest")]
-    ranked.sort(key=lambda city: city["latest"]["value"], reverse=True)
+    ranked = [city for city in summaries if city.get("mean_30d") is not None]
+    ranked.sort(key=lambda city: city["mean_30d"], reverse=True)
     for position, city in enumerate(ranked, start=1):
         city["rank"] = position
     return {
@@ -158,7 +142,7 @@ def build(summaries, now=None):
         "source_url": "https://open-meteo.com/en/docs/air-quality-api",
         "licence": "Open-Meteo data is CC BY 4.0; CAMS/ECMWF attribution required",
         "units": "ug/m3",
-        "who_24h": WHO_24H,
+        "who_24h": WHO_24H,   # a 24-hour mean guideline: only daily means are compared to it
         "who_annual": WHO_ANNUAL,
         "window_days": PAST_DAYS + 1,
         "cities": ranked,

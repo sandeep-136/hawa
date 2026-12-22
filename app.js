@@ -32,15 +32,15 @@ function show(city) {
   if (location.hash !== `#${city.slug}`) history.replaceState(null, "", `#${city.slug}`);
 
   const guide = state.model.who_24h;
-  const multiple = city.multiple_of_who;
   $("#city-eyebrow").textContent = `${city.name} · latest hour ${city.latest.time.slice(11, 16)}`;
   $("#value").textContent = city.latest.value;
-  const cls = city.latest.value > guide ? "over" : "under";
-  $("#verdict").innerHTML = `<span class="${cls}">${multiple}×</span> the WHO 24-hour guideline of ${guide} µg/m³`;
+  $("#hourline").textContent = `one hour's value, not a daily mean: the guideline below is a 24-hour average`;
+  const cls = city.mean_30d > guide ? "over" : "under";
+  $("#verdict").innerHTML =
+    `Over ${city.days} days the mean is ${city.mean_30d} µg/m³, <span class="${cls}">${city.times_guideline_30d}×</span> the WHO 24-hour guideline of ${guide} µg/m³`;
   $("#sub").textContent =
-    `Over the last ${city.days} days the daily mean went above that line on ${city.days_above} ` +
-    `${city.days_above === 1 ? "day" : "days"}, and ${city.share_above}% of hours measured above it. ` +
-    `The 30-day mean is ${city.mean_30d} µg/m³.`;
+    `The daily mean went above that line on ${city.days_above} of the last ${city.days} ` +
+    `${city.days_above === 1 ? "day" : "days"}.`;
 
   renderPickers(city);
   renderMonth(city);
@@ -51,7 +51,7 @@ function show(city) {
 function renderPickers(active) {
   $("#pickers").innerHTML = state.model.cities
     .map((city) => {
-      const over = city.latest.value > state.model.who_24h ? " over" : "";
+      const over = city.mean_30d > state.model.who_24h ? " over" : "";
       return `<li><button type="button" data-slug="${esc(city.slug)}" aria-current="${city.slug === active.slug}">
         <span class="city">${esc(city.name)}</span><span class="val${over}">${city.latest.value}</span></button></li>`;
     })
@@ -123,21 +123,22 @@ function renderHours(city) {
     values, labels, width: 1000, height: 220, highlightIndex: worst.hour, threshold: state.model.who_24h,
   });
   $("#hour-read").innerHTML =
-    `The worst air is around <b>${hourLabel(worst.hour)}</b> (${worst.mean} µg/m³ on average) and the cleanest around ` +
-    `<b>${hourLabel(best.hour)}</b> (${best.mean}). A gap that size is worth timing a walk or a run around.`;
+    `The highest average is around <b>${hourLabel(worst.hour)}</b> (${worst.mean} µg/m³) and the lowest around ` +
+    `<b>${hourLabel(best.hour)}</b> (${best.mean}), across the same 30 days. This is one grid cell's modelled ` +
+    `hourly values, not a monitor near you.`;
 }
 
 function renderRank(active) {
-  const max = Math.max(...state.model.cities.map((city) => city.latest.value));
+  const max = Math.max(...state.model.cities.map((city) => city.mean_30d));
   $("#rank-body").innerHTML = state.model.cities
     .map((city) => {
-      const width = Math.round((city.latest.value / max) * 90);
+      const width = Math.round((city.mean_30d / max) * 90);
       return `<tr class="${city.slug === active.slug ? "me" : ""}">
         <td class="num">${city.rank}</td>
         <td>${esc(city.name)}</td>
         <td class="num">${city.latest.value}</td>
-        <td class="num"><span class="bar" style="width:${width}px"></span>${city.multiple_of_who}×</td>
-        <td class="num">${city.share_above}%</td>
+        <td class="num"><span class="bar" style="width:${width}px"></span>${city.mean_30d}</td>
+        <td class="num">${city.days_above} / ${city.days}</td>
       </tr>`;
     })
     .join("");

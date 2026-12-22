@@ -24,6 +24,7 @@
     <div class="hero-main">
       <p class="eyebrow" id="city-eyebrow">Bengaluru &middot; latest hour</p>
       <p class="big"><span id="value">&ndash;</span><em>&micro;g/m&sup3;</em></p>
+      <p class="hourline" id="hourline">&ndash;</p>
       <p class="verdict" id="verdict">&ndash;</p>
       <p class="sub" id="sub">&ndash;</p>
     </div>
@@ -41,8 +42,8 @@
 
   <section class="panel" id="hours" hidden>
     <div class="panel-head">
-      <h2>What time of day is worst</h2>
-      <p class="hint">Average PM2.5 for each hour of the day, across the same 30 days.</p>
+      <h2>The shape of a day</h2>
+      <p class="hint">Average PM2.5 for each hour of the day across the same 30 days, from the same grid values.</p>
     </div>
     <div class="chart" id="hour-chart"></div>
     <p class="read" id="hour-read"></p>
@@ -51,10 +52,10 @@
   <section class="panel" id="rank" hidden>
     <div class="panel-head">
       <h2>Where it stands</h2>
-      <p class="hint">Eight cities, worst latest reading first.</p>
+      <p class="hint">Eight cities, highest 30-day mean first.</p>
     </div>
     <table class="rank">
-      <thead><tr><th>#</th><th>City</th><th>Latest</th><th>Times the guideline</th><th>Hours above, 30 days</th></tr></thead>
+      <thead><tr><th>#</th><th>City</th><th>Latest hour</th><th>30-day mean</th><th>Days above the daily guideline</th></tr></thead>
       <tbody id="rank-body"></tbody>
     </table>
   </section>
@@ -63,7 +64,7 @@
     <h2>What this is, and what it is not</h2>
     <p id="source-line">&ndash;</p>
     <p>These are model values for a grid cell over each city, not readings from a sensor on your street, so a monitor beside a busy road can read higher. PM2.5 is fine particulate matter, small enough to reach the lungs.</p>
-    <p>The comparison is against the World Health Organization's 2021 guideline for a 24-hour mean, 15 &micro;g/m&sup3;. It is not the Indian CPCB air quality index, which uses different bands, and it is not medical advice.</p>
+    <p>The comparison is against the World Health Organization's 2021 guideline for a 24-hour mean, 15 &micro;g/m&sup3;. That guideline is a 24-hour average, so a single hour's value is not compared to it here: only daily means and the 30-day mean are. It is not the Indian CPCB air quality index, which uses different bands, and it is not medical advice.</p>
   </section>
 </main>
 
