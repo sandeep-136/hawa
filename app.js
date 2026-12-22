@@ -136,8 +136,8 @@ function renderRank(active) {
       return `<tr class="${city.slug === active.slug ? "me" : ""}">
         <td class="num">${city.rank}</td>
         <td>${esc(city.name)}</td>
-        <td class="num">${city.latest.value}</td>
         <td class="num"><span class="bar" style="width:${width}px"></span>${city.mean_30d}</td>
+        <td class="num">${city.latest.value}</td>
         <td class="num">${city.days_above} / ${city.days}</td>
       </tr>`;
     })
